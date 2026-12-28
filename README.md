@@ -71,14 +71,15 @@ To build locally instead, use Gradle 8.7 with JDK 17 and the Android SDK (API 34
 
 The app needs notification access to read media sessions.
 
-1. In the app, select **App-instellingen openen** (open app settings), go to **Special app access → Notification access** and enable **Media Status**. This is the same screen as **Settings → Apps** on the TV.
-2. Some Google TV builds do not have this settings screen. In that case, run this once from a computer with ADB access:
+1. In the app, select **Open app settings**. This opens **Settings → Apps** on the TV.
+2. Go to **Special app access → Notification access** and enable **Media Status**.
+3. Some Google TV builds do not have this settings screen. In that case, run this once from a computer with ADB access:
 
 ```
 adb shell cmd notification allow_listener nl.xornop.mediastatus/nl.xornop.mediastatus.MediaListener
 ```
 
-The app shows its status and the URLs it serves on the main screen. Open one of them in a browser to verify it works.
+The main screen shows whether notification access is on, the current media status and both URLs: one with the IP address and one with the mDNS name. It updates live. Open one of the URLs in a browser to verify it works.
 
 ## Home Assistant
 
@@ -127,7 +128,7 @@ Combine this with the Android TV Remote integration for power and button control
 
 ## Troubleshooting
 
-- **Browser cannot reach the URL:** check that notification access is enabled (the main screen shows this), that the TV is awake, and that the IP is correct.
+- **Browser cannot reach the URL:** check that notification access is enabled (the main screen shows this), that the TV is awake, and that you use one of the URLs on the main screen.
 - **The IP address works but `mediastatus.local` does not:** mDNS only works within one network segment. A separate VLAN, a guest network or a router that blocks multicast stops it, and so does Home Assistant in Docker without host networking. Use the IP address in that case.
 - **Sensor missing in Home Assistant:** run *Developer tools → YAML → Check configuration*, restart Home Assistant and check the logs for `rest` errors.
 - **State always `idle`:** the app you are using may not publish a media session. Try another app, such as YouTube or Netflix.

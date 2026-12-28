@@ -36,7 +36,7 @@ public class MainActivity extends Activity {
         l.addView(info);
 
         Button btn = new Button(this);
-        btn.setText("App-instellingen openen");
+        btn.setText("Open app settings");
         btn.setOnClickListener(v -> openSettings());
         l.addView(btn);
         setContentView(l);
@@ -52,7 +52,7 @@ public class MainActivity extends Activity {
                 return;
             } catch (Exception ignored) {}
         }
-        error = "\n\nInstellingen niet beschikbaar op deze TV. Gebruik via een pc:\n"
+        error = "\n\nSettings are not available on this TV. Run this from a computer:\n"
                 + "adb shell cmd notification allow_listener "
                 + "nl.xornop.mediastatus/nl.xornop.mediastatus.MediaListener";
         show();
@@ -74,12 +74,12 @@ public class MainActivity extends Activity {
         String enabled = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         boolean ok = enabled != null && enabled.contains(getPackageName());
         String host = MdnsResponder.host;
-        String text = "Status: " + (ok ? "meldingentoegang AAN" : "meldingentoegang UIT")
-                + (ok ? "" : "\nKies hieronder de knop en ga dan naar Speciale app-toegang"
-                        + " > Toegang tot meldingen > Media Status.")
-                + "\n\nBereikbaar op twee URL's:"
+        String text = "Status: " + (ok ? "notification access ON" : "notification access OFF")
+                + (ok ? "" : "\nSelect the button below, then go to Special app access"
+                        + " > Notification access > Media Status.")
+                + "\n\nAvailable at two URLs:"
                 + "\nIP: " + url(ip())
-                + "\nmDNS: " + (host == null ? "nog niet beschikbaar" : url(host))
+                + "\nmDNS: " + (host == null ? "not available yet" : url(host))
                 + "\n\n" + MediaListener.json + error;
         if (!text.contentEquals(info.getText())) info.setText(text);
     }
