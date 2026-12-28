@@ -3,6 +3,8 @@ package nl.xornop.mediastatus;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.provider.Settings;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -11,6 +13,16 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private TextView info;
+    private String error = "";
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    // Keeps the screen current: the mDNS name is only known a moment after the service starts.
+    private final Runnable refresh = new Runnable() {
+        @Override public void run() {
+            show();
+            main.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -29,9 +41,10 @@ public class MainActivity extends Activity {
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
             } catch (Exception e) {
-                info.append("\n\nInstellingen niet beschikbaar op deze TV. Gebruik via een pc:\n"
+                error = "\n\nInstellingen niet beschikbaar op deze TV. Gebruik via een pc:\n"
                         + "adb shell cmd notification allow_listener "
-                        + "nl.xornop.mediastatus/nl.xornop.mediastatus.MediaListener");
+                        + "nl.xornop.mediastatus/nl.xornop.mediastatus.MediaListener";
+                show();
             }
         });
         l.addView(btn);
@@ -41,13 +54,29 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        refresh.run();
+    }
+
+    @Override
+    protected void onPause() {
+        main.removeCallbacks(refresh);
+        super.onPause();
+    }
+
+    private void show() {
         String enabled = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         boolean ok = enabled != null && enabled.contains(getPackageName());
         String host = MdnsResponder.host;
-        info.setText("Status: " + (ok ? "meldingentoegang AAN" : "meldingentoegang UIT")
-                + "\nURL: http://" + ip() + ":" + MediaListener.PORT
-                + (host == null ? "" : "\nmDNS: http://" + host + ":" + MediaListener.PORT)
-                + "\n\n" + MediaListener.json);
+        String text = "Status: " + (ok ? "meldingentoegang AAN" : "meldingentoegang UIT")
+                + "\n\nBereikbaar op twee URL's:"
+                + "\nIP: " + url(ip())
+                + "\nmDNS: " + (host == null ? "nog niet beschikbaar" : url(host))
+                + "\n\n" + MediaListener.json + error;
+        if (!text.contentEquals(info.getText())) info.setText(text);
+    }
+
+    private static String url(String host) {
+        return "http://" + host + ":" + MediaListener.PORT;
     }
 
     private String ip() {
