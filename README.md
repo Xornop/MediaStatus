@@ -16,7 +16,8 @@ Media Status uses Android's `MediaSessionManager` through a notification listene
 - Reports `playing`, `paused`, `buffering`, `stopped` or `idle`
 - Reports the app (package name and display name), title and artist when the app provides them
 - Reachable by name (`mediastatus.local`) through mDNS, so no fixed IP address is needed
-- No cloud, no accounts, no configuration inside the app
+- Checks for updates and installs them from within the app, only when you ask for it
+- No cloud, no accounts, no configuration inside the app (it only goes online, to GitHub, when you check for or install an update)
 - No third-party dependencies
 
 ## How it works
@@ -61,6 +62,23 @@ A normal build only produces the artifact above; it does not create a release. A
 
 To build locally instead, use Gradle 8.7 with JDK 17 and the Android SDK (API 34), then run `gradle assembleDebug`. The APK is written to `app/build/outputs/apk/debug/app-debug.apk`.
 
+### Signing key
+
+Android only installs an update that is signed with the same key as the installed app. The workflow takes that key from two repository secrets and refuses to make a release without them. Create the key once, on a computer with OpenSSL (on Windows, use Git Bash):
+
+```
+openssl req -x509 -newkey rsa:3072 -nodes -days 10000 -subj "/CN=Media Status" -keyout key.pem -out cert.pem
+openssl pkcs12 -export -name mediastatus -inkey key.pem -in cert.pem -out mediastatus.p12
+openssl base64 -A -in mediastatus.p12 -out mediastatus.txt
+```
+
+The second command asks for a password that you choose. Then add these under **Settings → Secrets and variables → Actions** in your repository:
+
+- `KEYSTORE_BASE64`: the contents of `mediastatus.txt`
+- `KEYSTORE_PASSWORD`: the password
+
+Keep `mediastatus.p12` and the password somewhere safe and never commit them. Without them you can't make updates for apps that are already installed. If you use a fork, also change the repository name in `Updater.java`, so the app looks for updates in your fork.
+
 ## Install
 
 1. Sideload `mediastatus.apk` on the TV (for example with the Downloader app or `adb install`).
@@ -80,6 +98,12 @@ adb shell cmd notification allow_listener nl.xornop.mediastatus/nl.xornop.medias
 ```
 
 The main screen shows whether notification access is on, the current media status and both URLs: one with the IP address and one with the mDNS name. It updates live. Open one of the URLs in a browser to verify it works.
+
+## Updates
+
+Select **Check for updates** in the app. If GitHub has a newer release, the button changes to **Install update**; select it again to download and install it. The app never checks on its own. Android asks you to confirm, and the first time also to allow Media Status to install apps.
+
+Version 1.4.1 and older can't update themselves and were signed with other keys. Uninstall those once and install the new version by hand.
 
 ## Home Assistant
 

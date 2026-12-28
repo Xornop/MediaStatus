@@ -14,6 +14,21 @@ android {
         versionName '1.4.1'
     }
 
+    // Every build needs the same key, otherwise Android refuses to update the app.
+    // GitHub Actions gets it from the repository secrets; other builds use the local debug key.
+    def keystore = System.getenv('KEYSTORE_FILE')
+    if (keystore) {
+        signingConfigs {
+            debug {
+                storeFile file(keystore)
+                storeType 'PKCS12'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias 'mediastatus'
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
+    }
+
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

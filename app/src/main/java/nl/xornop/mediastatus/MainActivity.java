@@ -13,6 +13,7 @@ import android.widget.TextView;
 public class MainActivity extends Activity {
 
     private TextView info;
+    private Button update;
     private String error = "";
     private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -39,6 +40,14 @@ public class MainActivity extends Activity {
         btn.setText("Open app settings");
         btn.setOnClickListener(v -> openSettings());
         l.addView(btn);
+
+        update = new Button(this);
+        update.setOnClickListener(v -> {
+            if (Updater.available == null) Updater.check(this);
+            else Updater.install(this);
+            show();
+        });
+        l.addView(update);
         setContentView(l);
     }
 
@@ -80,8 +89,14 @@ public class MainActivity extends Activity {
                 + "\n\nAvailable at two URLs:"
                 + "\nIP: " + url(ip())
                 + "\nmDNS: " + (host == null ? "not available yet" : url(host))
-                + "\n\n" + MediaListener.json + error;
+                + "\n\n" + MediaListener.json
+                + "\n\nVersion " + Updater.installedVersion(this)
+                + (Updater.status.isEmpty() ? "" : "\n" + Updater.status) + error;
         if (!text.contentEquals(info.getText())) info.setText(text);
+
+        String version = Updater.available;
+        String label = version == null ? "Check for updates" : "Install update " + version;
+        if (!label.contentEquals(update.getText())) update.setText(label);
     }
 
     private static String url(String host) {
