@@ -10,6 +10,7 @@ import android.media.MediaMetadata;
 import android.media.session.MediaController;
 import android.media.session.MediaSessionManager;
 import android.media.session.PlaybackState;
+import android.net.wifi.WifiManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.service.notification.NotificationListenerService;
@@ -38,6 +39,8 @@ public class MediaListener extends NotificationListenerService {
     private final List<MediaController> watched = new CopyOnWriteArrayList<>();
     private volatile ServerSocket server;
     private volatile ExecutorService clients;
+    private MdnsResponder mdns;
+    private WifiManager.MulticastLock multicastLock;
     private final Handler main = new Handler(Looper.getMainLooper());
 
     private final Runnable refresh = new Runnable() {
@@ -89,6 +92,7 @@ public class MediaListener extends NotificationListenerService {
         main.removeCallbacks(refresh);
         main.postDelayed(refresh, 15000);
         startServer();
+        startMdns();
     }
 
     @Override
@@ -112,6 +116,24 @@ public class MediaListener extends NotificationListenerService {
         server = null;
         if (clients != null) clients.shutdownNow();
         clients = null;
+        if (mdns != null) mdns.stop();
+        mdns = null;
+        try { if (multicastLock != null) multicastLock.release(); } catch (Exception ignored) {}
+        multicastLock = null;
+    }
+
+    private void startMdns() {
+        if (mdns != null) return;
+        try {
+            // Without this lock Wi-Fi drops the multicast packets that mDNS queries arrive in.
+            WifiManager wifi = getApplicationContext().getSystemService(WifiManager.class);
+            if (wifi != null) {
+                multicastLock = wifi.createMulticastLock("mediastatus-mdns");
+                multicastLock.acquire();
+            }
+        } catch (Exception ignored) {}
+        mdns = new MdnsResponder();
+        mdns.start();
     }
 
     private void rebuild(List<MediaController> list) {

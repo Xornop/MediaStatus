@@ -8,11 +8,6 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import java.net.Inet4Address;
-import java.net.InetAddress;
-import java.net.NetworkInterface;
-import java.util.Collections;
-
 public class MainActivity extends Activity {
 
     private TextView info;
@@ -48,19 +43,15 @@ public class MainActivity extends Activity {
         super.onResume();
         String enabled = Settings.Secure.getString(getContentResolver(), "enabled_notification_listeners");
         boolean ok = enabled != null && enabled.contains(getPackageName());
+        String host = MdnsResponder.host;
         info.setText("Status: " + (ok ? "meldingentoegang AAN" : "meldingentoegang UIT")
                 + "\nURL: http://" + ip() + ":" + MediaListener.PORT
+                + (host == null ? "" : "\nmDNS: http://" + host + ":" + MediaListener.PORT)
                 + "\n\n" + MediaListener.json);
     }
 
     private String ip() {
-        try {
-            for (NetworkInterface n : Collections.list(NetworkInterface.getNetworkInterfaces())) {
-                for (InetAddress a : Collections.list(n.getInetAddresses())) {
-                    if (!a.isLoopbackAddress() && a instanceof Inet4Address) return a.getHostAddress();
-                }
-            }
-        } catch (Exception ignored) {}
-        return "?";
+        MdnsResponder.Local local = MdnsResponder.Local.find();
+        return local == null ? "?" : local.address.getHostAddress();
     }
 }
