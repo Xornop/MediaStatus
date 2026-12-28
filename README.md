@@ -71,7 +71,7 @@ To build locally instead, use Gradle 8.7 with JDK 17 and the Android SDK (API 34
 
 The app needs notification access to read media sessions.
 
-1. In the app, select **Open notification access** and enable **Media Status**.
+1. In the app, select **App-instellingen openen** (open app settings), go to **Special app access → Notification access** and enable **Media Status**. This is the same screen as **Settings → Apps** on the TV.
 2. Some Google TV builds do not have this settings screen. In that case, run this once from a computer with ADB access:
 
 ```

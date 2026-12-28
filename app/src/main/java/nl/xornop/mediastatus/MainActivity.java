@@ -36,19 +36,26 @@ public class MainActivity extends Activity {
         l.addView(info);
 
         Button btn = new Button(this);
-        btn.setText("Meldingentoegang openen");
-        btn.setOnClickListener(v -> {
-            try {
-                startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
-            } catch (Exception e) {
-                error = "\n\nInstellingen niet beschikbaar op deze TV. Gebruik via een pc:\n"
-                        + "adb shell cmd notification allow_listener "
-                        + "nl.xornop.mediastatus/nl.xornop.mediastatus.MediaListener";
-                show();
-            }
-        });
+        btn.setText("App-instellingen openen");
+        btn.setOnClickListener(v -> openSettings());
         l.addView(btn);
         setContentView(l);
+    }
+
+    private void openSettings() {
+        // On Google TV the switch can't be changed on the screen that
+        // ACTION_NOTIFICATION_LISTENER_SETTINGS opens, but it can when reached through Apps.
+        for (String action : new String[]{Settings.ACTION_MANAGE_APPLICATIONS_SETTINGS,
+                Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS}) {
+            try {
+                startActivity(new Intent(action));
+                return;
+            } catch (Exception ignored) {}
+        }
+        error = "\n\nInstellingen niet beschikbaar op deze TV. Gebruik via een pc:\n"
+                + "adb shell cmd notification allow_listener "
+                + "nl.xornop.mediastatus/nl.xornop.mediastatus.MediaListener";
+        show();
     }
 
     @Override
@@ -68,6 +75,8 @@ public class MainActivity extends Activity {
         boolean ok = enabled != null && enabled.contains(getPackageName());
         String host = MdnsResponder.host;
         String text = "Status: " + (ok ? "meldingentoegang AAN" : "meldingentoegang UIT")
+                + (ok ? "" : "\nKies hieronder de knop en ga dan naar Speciale app-toegang"
+                        + " > Toegang tot meldingen > Media Status.")
                 + "\n\nBereikbaar op twee URL's:"
                 + "\nIP: " + url(ip())
                 + "\nmDNS: " + (host == null ? "nog niet beschikbaar" : url(host))
