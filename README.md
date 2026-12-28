@@ -15,6 +15,7 @@ Media Status uses Android's `MediaSessionManager` through a notification listene
 
 - Reports `playing`, `paused`, `buffering`, `stopped` or `idle`
 - Reports the app (package name and display name), title and artist when the app provides them
+- Reachable by name (`mediastatus.local`) through mDNS, so no fixed IP address is needed
 - No cloud, no accounts, no configuration inside the app
 - No third-party dependencies
 
@@ -23,7 +24,7 @@ Media Status uses Android's `MediaSessionManager` through a notification listene
 The app registers a notification listener service. While it is enabled, it watches all active media sessions on the device and serves the current state as JSON on port `8099`. If several sessions exist, a playing session wins, then paused or buffering, then the first one.
 
 ```
-GET http://<tv-ip>:8099/
+GET http://mediastatus.local:8099/
 ```
 
 ```json
@@ -35,6 +36,8 @@ GET http://<tv-ip>:8099/
   "artist": "null"
 }
 ```
+
+The TV's IP address works too: `http://<tv-ip>:8099/`. If another device on the network already uses the name, the app takes `mediastatus-2.local`, then `mediastatus-3.local` and so on. The main screen shows the name in use.
 
 When nothing is active, the response is `{"state":"idle"}`. Fields that an app does not provide may be missing or the string `"null"`.
 
@@ -75,15 +78,15 @@ The app needs notification access to read media sessions.
 adb shell cmd notification allow_listener nl.xornop.mediastatus/nl.xornop.mediastatus.MediaListener
 ```
 
-The app shows its status and the URL it serves on the main screen. Open that URL in a browser to verify it works.
+The app shows its status and the URLs it serves on the main screen. Open one of them in a browser to verify it works.
 
 ## Home Assistant
 
-Give the TV a fixed IP address (DHCP reservation), then add to `configuration.yaml`:
+Add to `configuration.yaml`:
 
 ```yaml
 rest:
-  - resource: http://192.168.1.50:8099
+  - resource: http://mediastatus.local:8099
     scan_interval: 3
     sensor:
       - name: Chromecast media
@@ -94,6 +97,8 @@ rest:
           - title
           - artist
 ```
+
+If Home Assistant cannot resolve the `.local` name, give the TV a fixed IP address (DHCP reservation) and use that instead. Do the same if you run the app on several TVs, because which TV gets which name can change after a restart.
 
 A first-time `rest:` entry requires a full Home Assistant restart. Reloading YAML is not enough.
 
@@ -123,6 +128,7 @@ Combine this with the Android TV Remote integration for power and button control
 ## Troubleshooting
 
 - **Browser cannot reach the URL:** check that notification access is enabled (the main screen shows this), that the TV is awake, and that the IP is correct.
+- **The IP address works but `mediastatus.local` does not:** mDNS only works within one network segment. A separate VLAN, a guest network or a router that blocks multicast stops it, and so does Home Assistant in Docker without host networking. Use the IP address in that case.
 - **Sensor missing in Home Assistant:** run *Developer tools → YAML → Check configuration*, restart Home Assistant and check the logs for `rest` errors.
 - **State always `idle`:** the app you are using may not publish a media session. Try another app, such as YouTube or Netflix.
 
